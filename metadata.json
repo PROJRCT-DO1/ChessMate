@@ -1,0 +1,6 @@
+{
+  "name": "ChessMate",
+  "description": "Learn chess. Play smarter. Interactive chess lessons, puzzles, gameplay, and AI coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.rating is int && data.rating >= 100 && data.rating <= 3500 &&
+             data.puzzleRating is int && data.puzzleRating >= 100 && data.puzzleRating <= 3500 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000 &&
+             data.gamesWon is int && data.gamesWon >= 0 && data.gamesWon <= data.gamesPlayed &&
+             data.puzzlesSolved is int && data.puzzlesSolved >= 0 && data.puzzlesSolved <= 1000000 &&
+             data.lessonsCompleted is int && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 500 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.dailyChallengeSolvedDate is string && data.dailyChallengeSolvedDate.size() <= 20 &&
+             data.preferredBoardTheme in ['emerald', 'walnut', 'slate'] &&
+             data.coachVoiceEnabled is bool &&
+             data.completedLessonIds is list && data.completedLessonIds.size() <= 50 &&
+             (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string) &&
+             data.solvedPuzzleIds is list && data.solvedPuzzleIds.size() <= 100 &&
+             (data.solvedPuzzleIds.size() == 0 || data.solvedPuzzleIds[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedGame(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 60 &&
+             data.mode in ['ai', 'pass_and_play', 'sandbox'] &&
+             data.result in ['in_progress', 'white_win', 'black_win', 'draw'] &&
+             data.fen is string && data.fen.size() >= 10 && data.fen.size() <= 120 &&
+             data.pgnMoves is list && data.pgnMoves.size() <= 400 &&
+             (data.pgnMoves.size() == 0 || data.pgnMoves[0] is string) &&
+             data.moveCount is int && data.moveCount >= 0 && data.moveCount <= 500 &&
+             data.playerColor in ['white', 'black'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoachMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role in ['user', 'coach'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+             data.contextFen is string && data.contextFen.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'rating', 'puzzleRating',
+                         'gamesPlayed', 'gamesWon', 'puzzlesSolved', 'lessonsCompleted',
+                         'streakDays', 'dailyChallengeSolvedDate', 'preferredBoardTheme',
+                         'coachVoiceEnabled', 'completedLessonIds', 'solvedPuzzleIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'rating', 'puzzleRating',
+                         'gamesPlayed', 'gamesWon', 'puzzlesSolved', 'lessonsCompleted',
+                         'streakDays', 'dailyChallengeSolvedDate', 'preferredBoardTheme',
+                         'coachVoiceEnabled', 'completedLessonIds', 'solvedPuzzleIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update preferences
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'preferredBoardTheme', 'coachVoiceEnabled', 'updatedAt'
+                         ]) ||
+                         // Action: Record game / lesson / puzzle progress
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'rating', 'puzzleRating', 'gamesPlayed', 'gamesWon',
+                           'puzzlesSolved', 'lessonsCompleted', 'streakDays',
+                           'dailyChallengeSolvedDate', 'completedLessonIds',
+                           'solvedPuzzleIds', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /games/{gameId} {
+        allow get: if isOwner(userId) && isValidId(gameId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'opponentName', 'mode', 'result',
+                           'fen', 'pgnMoves', 'moveCount', 'playerColor',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'opponentName', 'mode', 'result',
+                           'fen', 'pgnMoves', 'moveCount', 'playerColor',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSavedGame(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         isValidSavedGame(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().result == 'in_progress' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'result', 'fen', 'pgnMoves', 'moveCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(gameId);
+      }
+
+      match /coachMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'role', 'content', 'contextFen', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'role', 'content', 'contextFen', 'createdAt'
+                         ]) &&
+                         isValidCoachMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

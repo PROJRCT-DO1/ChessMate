@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">ChessMate</string>
+    <string name="tagline">Learn chess. Play smarter.</string>
+    <string name="welcome_headline">Ready to improve your chess?</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_learn">Learn</string>
+    <string name="nav_puzzles">Puzzles</string>
+    <string name="nav_coach">AI Coach</string>
+    <string name="nav_profile">Profile</string>
+</resources>

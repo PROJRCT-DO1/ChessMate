@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "ChessMate learner profile, ratings, preferences, and progress statistics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Rapid play rating."
+        },
+        "puzzleRating": {
+          "type": "integer",
+          "description": "Tactical puzzle rating."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total games played."
+        },
+        "gamesWon": {
+          "type": "integer",
+          "description": "Total games won."
+        },
+        "puzzlesSolved": {
+          "type": "integer",
+          "description": "Total puzzles solved."
+        },
+        "lessonsCompleted": {
+          "type": "integer",
+          "description": "Total lessons completed."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Current daily learning streak."
+        },
+        "dailyChallengeSolvedDate": {
+          "type": "string",
+          "description": "ISO date string when daily challenge was last solved."
+        },
+        "preferredBoardTheme": {
+          "type": "string",
+          "enum": ["emerald", "walnut", "slate"],
+          "description": "Selected chessboard visual theme."
+        },
+        "coachVoiceEnabled": {
+          "type": "boolean",
+          "description": "Whether British English TTS is enabled for AI Coach."
+        },
+        "completedLessonIds": {
+          "type": "array",
+          "description": "List of completed lesson identifiers."
+        },
+        "solvedPuzzleIds": {
+          "type": "array",
+          "description": "List of solved puzzle identifiers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "rating",
+        "puzzleRating",
+        "gamesPlayed",
+        "gamesWon",
+        "puzzlesSolved",
+        "lessonsCompleted",
+        "streakDays",
+        "dailyChallengeSolvedDate",
+        "preferredBoardTheme",
+        "coachVoiceEnabled",
+        "completedLessonIds",
+        "solvedPuzzleIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedGame": {
+      "title": "SavedGame",
+      "description": "A chess game played or saved by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "opponentName": {
+          "type": "string",
+          "description": "Name of opponent or mode."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["ai", "pass_and_play", "sandbox"],
+          "description": "Game mode."
+        },
+        "result": {
+          "type": "string",
+          "enum": ["in_progress", "white_win", "black_win", "draw"],
+          "description": "Current or final game outcome."
+        },
+        "fen": {
+          "type": "string",
+          "description": "Current board position in FEN notation."
+        },
+        "pgnMoves": {
+          "type": "array",
+          "description": "List of SAN move strings."
+        },
+        "moveCount": {
+          "type": "integer",
+          "description": "Total half-moves played."
+        },
+        "playerColor": {
+          "type": "string",
+          "enum": ["white", "black"],
+          "description": "Color played by user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "opponentName",
+        "mode",
+        "result",
+        "fen",
+        "pgnMoves",
+        "moveCount",
+        "playerColor",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoachMessage": {
+      "title": "CoachMessage",
+      "description": "Persisted message in the user's AI Coach conversation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "coach"],
+          "description": "Message author role."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message text content."
+        },
+        "contextFen": {
+          "type": "string",
+          "description": "FEN position associated with the message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "role",
+        "content",
+        "contextFen",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile and chess learning stats isolated per authenticated user."
+    },
+    "/users/{userId}/games/{gameId}": {
+      "schema": {
+        "$ref": "#/entities/SavedGame"
+      },
+      "description": "User's saved and completed chess games."
+    },
+    "/users/{userId}/coachMessages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/CoachMessage"
+      },
+      "description": "User's AI Chess Coach conversation history."
+    }
+  }
+}
