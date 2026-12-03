@@ -46,7 +46,7 @@ ChessMate features a modern interface with a clean layout and a premium visual e
 |---|---|
 | Android | Coming soon |
 | iOS | Not announced |
-| Web | Not announced |
+| Web | Comming soon |
 
 ## 🛠️ Development
 
